@@ -12,6 +12,8 @@ export interface Product {
 
 export interface SmockData {
 	talles: string;
+	/** Ordered public image paths of the size guide, appended to every product carousel. */
+	guiaTalles: string[];
 }
 
 /** A global Customizer option (stamp or pocket) rendered as a selectable thumbnail. */

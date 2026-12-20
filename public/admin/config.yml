@@ -273,10 +273,19 @@ collections:
             media_folder: "/public/media/seo"
             public_folder: "/media/seo"
             hint: "Opcional. El íconito al lado del título en la pestaña. Si lo dejás vacío usamos el ícono predeterminado (🧵)."
-      # Task 2: global sizes list shown in the Customizer.
+      # Task 2: global sizes list and size-guide images shown in the Customizer.
       - name: talles
-        label: "Talles"
+        label: "Talles y guía de medidas"
         file: "src/content/detalles.json"
-        description: "Lista de talles del personalizador."
+        description: "Lista de talles del personalizador y las fotos de medidas que se muestran al final de las fotos de cada guardapolvo."
         fields:
           - { name: talles, label: "Talles", widget: string, hint: "Separados por coma, ej. XS,S,M,L,XL,XXL,XXXL." }
+          - name: guiaTalles
+            label: "Fotos de la guía de medidas"
+            label_singular: "Foto de medidas"
+            widget: list
+            required: false
+            hint: "Se agregan, en este orden, al final de las fotos de todos los guardapolvos. Podés subir una o varias."
+            field: { name: imagen, label: "Imagen", widget: image }
+            media_folder: "/public/media/talles"
+            public_folder: "/media/talles"

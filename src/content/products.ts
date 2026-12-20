@@ -15,5 +15,13 @@ export const products: Product[] = Object.keys(guardapolvoModules)
 	.sort()
 	.map((path) => guardapolvoModules[path]);
 
-/** Global product details (currently the shared sizes list). */
-export const productsDetails: SmockData = detallesJson;
+/**
+ * Global product details: the shared sizes list and the size-guide images.
+ * The CMS may drop `guiaTalles` when the editor empties the list, so it
+ * defaults to no images.
+ */
+const detalles: Partial<SmockData> = detallesJson;
+export const productsDetails: SmockData = {
+	talles: detalles.talles ?? "",
+	guiaTalles: (detalles.guiaTalles ?? []).filter(Boolean),
+};

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import SizeGuideImg from "../assets/sizes_guide.png";
 import {
 	useBaseImages,
 	usePocketsImages,
@@ -55,7 +54,10 @@ export default function Customizer({ product, onClose }: CustomizerProps) {
 		...(product.imagenes.length > 0
 			? product.imagenes.map((src) => ({ src, name: product.nombre }))
 			: [{ src: "", name: "Imagen no disponible", placeholder: true }]),
-		{ src: SizeGuideImg, name: "Guía de talles" },
+		...productDetails.guiaTalles.map((src) => ({
+			src,
+			name: "Guía de talles",
+		})),
 	];
 
 	const sizes = productDetails?.talles

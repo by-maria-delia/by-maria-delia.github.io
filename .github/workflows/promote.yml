@@ -1,6 +1,7 @@
 name: Promote preview to main
 
-# Fires when the editor clicks "Publicar a produccion" in /admin/.
+# Fires when the editor clicks "Publicar a producción" on the Publicar page in
+# /admin/ (public/admin/publicar.js).
 # Fast-forwards main to preview, which in turn triggers the production deploy
 # workflow on the new main commit. See docs/handoff-staging-branch.md.
 

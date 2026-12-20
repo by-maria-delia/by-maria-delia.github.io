@@ -92,10 +92,10 @@ repo (Sveltia commits content on her behalf).
 3. Make a small content edit (e.g. toggle a guardapolvo's **Disponible**, or fix
    a caption) and **Publish**.
 4. Confirm a commit appears on the `preview` branch (NOT `main`). Netlify
-   redeploys the staging URL within roughly 1 minute. The in-admin banner
-   shows "Cambios guardados en vista previa" with a link to the preview.
-5. Review the change on the staging URL. When satisfied, click
-   **Publicar a produccion** in the admin. That triggers the `promote.yml`
+   redeploys the staging URL within roughly 1 minute.
+5. Review the change on the staging URL. When satisfied, open the
+   **Publicar** page from the admin's top toolbar, check the list of pending
+   changes, and click **Publicar a producción**. That triggers the `promote.yml`
    workflow, which fast-forwards `main` to `preview`. The standard production
    deploy workflow then runs on `main` and updates the live site.
 
@@ -105,14 +105,16 @@ repo (Sveltia commits content on her behalf).
 2. Edita y guarda como siempre. Tus cambios NO van directo al sitio en vivo;
    primero van a una **vista previa** en
    `https://maria-delia-preview.netlify.app/`.
-3. El banner amarillo te avisa cuando la vista previa esta lista (suele tardar
-   un minuto). Revisala con calma.
-4. Cuando este todo bien, pulsa **Publicar a produccion** (boton verde, arriba
-   a la derecha). El boton muestra cuantos cambios faltan publicar.
-5. Confirma. El banner pasa a "Publicando a produccion..." y, cuando termina,
-   te avisa "Publicado en produccion" con el enlace al sitio en vivo.
+3. La vista previa se actualiza mas o menos un minuto despues de guardar.
+   Revisala con calma.
+4. Cuando este todo bien, abri la pagina **Publicar** (el icono del cohete en
+   la barra de arriba; en el celular esta en el Menu). Ahi ves la lista de
+   cambios que van a salir.
+5. Pulsa **Publicar a producción** y confirma. La pagina muestra
+   "Publicando…" y, cuando termina, "¡Publicado!" con el enlace al sitio en
+   vivo.
 
-Si algo falla, el banner avisa con un mensaje en rojo. En ese caso, vuelve a
+Si algo falla, la pagina avisa con un mensaje en rosa. En ese caso, vuelve a
 intentar; si persiste, avisa al equipo.
 
 ---

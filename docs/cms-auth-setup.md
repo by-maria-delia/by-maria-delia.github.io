@@ -114,6 +114,10 @@ repo (Sveltia commits content on her behalf).
    "Publicando…" y, cuando termina, "¡Publicado!" con el enlace al sitio en
    vivo.
 
+Si guardaste algo que no queres publicar, pulsa **Descartar** en ese renglon
+de la pagina **Publicar** y confirma. Vuelve a quedar como esta en el sitio en
+vivo. Si tenias abierta esa entrada, recarga la pagina para verla como estaba.
+
 Si algo falla, la pagina avisa con un mensaje en rosa. En ese caso, vuelve a
 intentar; si persiste, avisa al equipo.
 

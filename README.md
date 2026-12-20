@@ -119,6 +119,6 @@ A **"Mis números" page** in the Sveltia admin (`/admin/`) is registered by `pub
 Two GitHub Actions workflows under `.github/workflows/`:
 
 - **`deploy.yml`**: triggers on push to `main` (or manual `workflow_dispatch`). Builds with Vite and deploys `dist/` to GitHub Pages via the official Pages action (`actions/upload-pages-artifact` + `actions/deploy-pages`).
-- **`promote.yml`**: fired when the editor clicks **Publicar a producción** on the **Publicar** page in `/admin/` (`public/admin/publicar.js`, a `CMS.registerCustomPage` page that lists the pending changes and follows the deploy). Fast-forwards `main` to `preview` and dispatches `deploy.yml`.
+- **`promote.yml`**: fired when the editor clicks **Publicar a producción** on the **Publicar** page in `/admin/` (`public/admin/publicar.js`, a `CMS.registerCustomPage` page that lists the pending changes as the net file diff between `main` and `preview`, lets the editor discard a content change, and follows the deploy). Fast-forwards `main` to `preview` and dispatches `deploy.yml`.
 
 Staging is on Netlify, auto-deploying every push to the `preview` branch to `https://maria-delia-preview.netlify.app`. See `docs/cms-auth-setup.md` for the full editor flow.

@@ -77,9 +77,14 @@ collections:
         widget: list
         required: false
         hint: "Lista ordenada. La primera es la imagen principal de la tarjeta."
-        field: { name: imagen, label: "Imagen", widget: image }
-        media_folder: "/public/media/guardapolvos"
-        public_folder: "/media/guardapolvos"
+        # The folders go on the inner image field: Sveltia does not pass a
+        # list's media_folder down to it, so uploads landed in /public/media.
+        field:
+          name: imagen
+          label: "Imagen"
+          widget: image
+          media_folder: "/public/media/guardapolvos"
+          public_folder: "/media/guardapolvos"
 
   # --- Task 3: Galería ---------------------------------------------------------
   - name: gallery
@@ -283,6 +288,9 @@ collections:
             widget: list
             required: false
             hint: "Se agregan, en este orden, al final de las fotos de todos los guardapolvos. Podés subir una o varias."
-            field: { name: imagen, label: "Imagen", widget: image }
-            media_folder: "/public/media/talles"
-            public_folder: "/media/talles"
+            field:
+              name: imagen
+              label: "Imagen"
+              widget: image
+              media_folder: "/public/media/talles"
+              public_folder: "/media/talles"

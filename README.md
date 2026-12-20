@@ -112,13 +112,13 @@ Any link to the site placed in an Instagram bio, story, or post should carry `?u
 
 ### Maria-facing dashboard
 
-A **"Mis números" button** is injected into the Sveltia admin (`/admin/`) by `public/admin/mis-numeros.js`. Click it to open a modal showing four cards (visitas únicas, pedidos por WhatsApp, tasa de conversión, modelos más vistos) with a 7 / 30 / 90 day window selector. Data comes from Umami's Share API using a public share token; auth is inherited from `/admin/`'s GitHub-OAuth gate. Umami's native share dashboard at the bookmarked share URL remains the fallback. See ADR-0002 for the decision history.
+A **"Mis números" page** in the Sveltia admin (`/admin/`) is registered by `public/admin/mis-numeros.js` with `CMS.registerCustomPage`, so it opens from the admin's top toolbar. It shows four cards (visitas únicas, pedidos por WhatsApp, tasa de conversión, modelos más vistos) with a 7 / 30 / 90 day window selector. Data comes from Umami's Share API using a public share token; auth is inherited from `/admin/`'s GitHub-OAuth gate. Umami's native share dashboard at the bookmarked share URL remains the fallback. See ADR-0002 for the decision history.
 
 ## Deployment
 
 Two GitHub Actions workflows under `.github/workflows/`:
 
 - **`deploy.yml`**: triggers on push to `main` (or manual `workflow_dispatch`). Builds with Vite and deploys `dist/` to GitHub Pages via the official Pages action (`actions/upload-pages-artifact` + `actions/deploy-pages`).
-- **`promote.yml`**: fired when the editor clicks **Publicar a produccion** in `/admin/`. Fast-forwards `main` to `preview` and dispatches `deploy.yml`.
+- **`promote.yml`**: fired when the editor clicks **Publicar a producción** on the **Publicar** page in `/admin/` (`public/admin/publicar.js`, a `CMS.registerCustomPage` page that lists the pending changes and follows the deploy). Fast-forwards `main` to `preview` and dispatches `deploy.yml`.
 
 Staging is on Netlify, auto-deploying every push to the `preview` branch to `https://maria-delia-preview.netlify.app`. See `docs/cms-auth-setup.md` for the full editor flow.

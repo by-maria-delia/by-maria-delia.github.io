@@ -1,331 +1,174 @@
 /*
- * Boton "Mis numeros" para Sveltia CMS.
+ * Pagina "Mis números" del CMS (CMS.registerCustomPage, Sveltia 5.x).
  *
- * Inserta un boton fijo en /admin/ que abre un modal con las 4 metricas
- * que la editora necesita ver: visitas unicas, pedidos por WhatsApp,
- * tasa de conversion, y modelos mas vistos. Selector de ventana
- * temporal: 7 / 30 / 90 dias.
+ * Muestra las metricas que la editora necesita ver: visitas unicas, pedidos
+ * por WhatsApp, tasa de conversion y modelos mas vistos, para los ultimos
+ * 7, 30 o 90 dias.
  *
- * Los datos vienen de la Share API de Umami Cloud. El share token es
- * publico (cualquiera con la URL de share ya puede ver los datos), asi
- * que embeber el SHARE_ID en este script no agrega exposicion. La
- * autenticacion la heredamos del propio /admin/, gateado por GitHub
- * OAuth via Sveltia.
+ * Los datos vienen de la Share API de Umami Cloud. El share token es publico
+ * (cualquiera con la URL de share ya puede ver los datos), asi que tener el
+ * SHARE_ID en este script no agrega exposicion. La pagina vive dentro de
+ * /admin/, que ya pide login con GitHub.
  */
-(function () {
+(() => {
 	"use strict";
 
-	// === Configuracion ===
-	var SHARE_ID = "aED8dqVMnpSywatu";
-	var API_BASE = "https://gateway-us.umami.is/api";
+	const SHARE_ID = "aED8dqVMnpSywatu";
+	const API_BASE = "https://gateway-us.umami.is/api";
 
-	// === Estado ===
-	var token = null;
-	var websiteId = null;
-	var modalEl = null;
-	var currentDays = 30;
-	var loading = false;
+	const { useState, useEffect } = CMS.React;
+	const html = window.html;
 
-	// === Boton flotante ===
-	function buildButton() {
-		var btn = document.createElement("button");
-		btn.type = "button";
-		btn.setAttribute("aria-label", "Ver mis numeros");
-		btn.style.cssText = [
-			"position:fixed",
-			// Apilado por encima del boton "Publicar a produccion" para no
-			// taparlo cuando ambos esten visibles a la vez.
-			"bottom:80px",
-			"right:20px",
-			"z-index:2147483645",
-			"display:inline-flex",
-			"align-items:center",
-			"gap:8px",
-			"padding:11px 18px",
-			"border-radius:9999px",
-			"border:1px solid #C8BDAC",
-			"background:#5E93B5",
-			"color:#FFFDF9",
-			"font-family:'Baloo 2','Nunito',system-ui,-apple-system,sans-serif",
-			"font-weight:700",
-			"font-size:14px",
-			"line-height:1.1",
-			"cursor:pointer",
-			"box-shadow:0 8px 28px rgba(46,42,38,0.28)",
-		].join(";");
-		btn.textContent = "Mis numeros";
-		btn.addEventListener("click", openModal);
-		btn.addEventListener("mouseenter", function () {
-			btn.style.filter = "brightness(1.08)";
-		});
-		btn.addEventListener("mouseleave", function () {
-			btn.style.filter = "";
-		});
-		document.body.appendChild(btn);
+	// --- Umami ----------------------------------------------------------------
+	let share = null; // { token, websiteId }, se pide una sola vez
+
+	async function getShare() {
+		if (share) return share;
+		const res = await fetch(`${API_BASE}/share/${SHARE_ID}`);
+		if (!res.ok) throw new Error(`share-${res.status}`);
+		const data = await res.json();
+		if (!data.token || !data.websiteId) throw new Error("share-shape");
+		share = { token: data.token, websiteId: data.websiteId };
+		return share;
 	}
 
-	// === Modal ===
-	function buildModal() {
-		var m = document.createElement("div");
-		m.id = "mis-numeros-modal";
-		m.style.cssText = [
-			"position:fixed",
-			"inset:0",
-			"z-index:2147483647",
-			"display:none",
-			"align-items:center",
-			"justify-content:center",
-			"padding:16px",
-			"background:rgba(61,70,81,0.45)",
-			"backdrop-filter:blur(4px)",
-			"font-family:'Nunito',system-ui,-apple-system,sans-serif",
-			"color:#3D4651",
-		].join(";");
-		m.addEventListener("click", function (e) {
-			if (e.target === m) closeModal();
+	async function umami(path) {
+		const { token, websiteId } = await getShare();
+		const res = await fetch(`${API_BASE}/websites/${websiteId}${path}`, {
+			headers: { "x-umami-share-token": token, "x-umami-share-context": "1" },
 		});
-
-		var dialog = document.createElement("div");
-		dialog.style.cssText = [
-			"background:#FFFDF9",
-			"border-radius:24px",
-			"width:min(640px,100%)",
-			"max-height:88vh",
-			"overflow:auto",
-			"box-shadow:0 20px 60px rgba(46,42,38,0.35)",
-		].join(";");
-
-		dialog.innerHTML =
-			'<header style="display:flex;align-items:center;justify-content:space-between;' +
-			'gap:12px;padding:20px 24px;border-bottom:1px solid #ECE6DC;">' +
-			'<h2 style="margin:0;font-family:\'Oooh Baby\',cursive;font-size:34px;' +
-			"color:#3E6C8A;font-weight:400;line-height:1;\">Mis numeros</h2>" +
-			'<div style="display:flex;align-items:center;gap:8px;">' +
-			'<select data-mn-range style="padding:8px 12px;border-radius:9999px;' +
-			"border:1px solid #ECE6DC;background:#FFFDF9;color:#3D4651;" +
-			"font-family:'Baloo 2',sans-serif;font-weight:600;font-size:13px;cursor:pointer;\">" +
-			'<option value="7">Ultimos 7 dias</option>' +
-			'<option value="30" selected>Ultimos 30 dias</option>' +
-			'<option value="90">Ultimos 90 dias</option>' +
-			"</select>" +
-			'<button data-mn-close type="button" aria-label="Cerrar" ' +
-			'style="display:grid;place-items:center;width:36px;height:36px;' +
-			"border-radius:9999px;background:#F4F0E8;color:#737E8B;border:0;" +
-			"cursor:pointer;font-size:22px;line-height:1;\">×</button>" +
-			"</div></header>" +
-			'<div data-mn-body style="padding:24px;"></div>';
-
-		m.appendChild(dialog);
-		document.body.appendChild(m);
-
-		dialog.querySelector("[data-mn-close]").addEventListener("click", closeModal);
-		dialog.querySelector("[data-mn-range]").addEventListener("change", function (e) {
-			currentDays = parseInt(e.target.value, 10);
-			loadData();
-		});
-
-		document.addEventListener("keydown", function (e) {
-			if (e.key === "Escape" && m.style.display !== "none") closeModal();
-		});
-
-		return m;
+		if (!res.ok) throw new Error(`api-${res.status}`);
+		return res.json();
 	}
 
-	// === Render ===
-	function renderLoading() {
-		return (
-			'<div style="text-align:center;color:#737E8B;padding:40px 0;' +
-			"font-family:'Baloo 2',sans-serif;font-weight:600;\">Cargando...</div>"
-		);
-	}
+	async function loadStats(days) {
+		const endAt = Date.now();
+		const startAt = endAt - days * 24 * 60 * 60 * 1000;
+		const qs = `startAt=${startAt}&endAt=${endAt}`;
+		const [stats, events, models] = await Promise.all([
+			umami(`/stats?${qs}`),
+			umami(`/metrics?${qs}&type=event&limit=20`),
+			umami(`/event-data/events?${qs}&event=customizer_open`),
+		]);
 
-	function renderError(msg) {
-		return (
-			'<div style="color:#E486A4;text-align:center;padding:32px 16px;' +
-			"font-family:'Baloo 2',sans-serif;\">" +
-			"No pudimos cargar los datos." +
-			'<br><small style="color:#737E8B;font-weight:400;">' +
-			escapeHtml(msg) +
-			"</small></div>"
-		);
-	}
-
-	function renderBody(stats, eventMetrics, modelData) {
-		var visitors = stats.visitors || 0;
-		var whatsappRow = (eventMetrics || []).find(function (e) {
-			return e.x === "whatsapp_click";
-		});
-		var orders = whatsappRow ? whatsappRow.y : 0;
-		var conversionPct = visitors > 0 ? (orders / visitors) * 100 : 0;
-		var conversionStr =
-			conversionPct === 0
-				? "0%"
-				: conversionPct < 1
-					? conversionPct.toFixed(1) + "%"
-					: Math.round(conversionPct) + "%";
-
-		var models = (modelData || [])
-			.filter(function (e) {
-				return e.propertyName === "model_name";
-			})
-			.sort(function (a, b) {
-				return b.total - a.total;
-			})
+		const visitors = stats.visitors || 0;
+		const whatsapp = (events || []).find((e) => e.x === "whatsapp_click");
+		const orders = whatsapp ? whatsapp.y : 0;
+		const pct = visitors > 0 ? (orders / visitors) * 100 : 0;
+		const conversion =
+			pct === 0 ? "0%" : pct < 1 ? `${pct.toFixed(1)}%` : `${Math.round(pct)}%`;
+		const topModels = (models || [])
+			.filter((e) => e.propertyName === "model_name")
+			.sort((a, b) => b.total - a.total)
 			.slice(0, 5);
 
-		var card = function (label, value, valueColor, bg) {
-			return (
-				'<div style="background:' +
-				bg +
-				";border-radius:18px;padding:18px 20px;" +
-				'display:flex;flex-direction:column;gap:6px;min-width:0;">' +
-				'<div style="font-family:\'Baloo 2\',sans-serif;font-size:13px;' +
-				"font-weight:600;color:#737E8B;\">" +
-				label +
-				"</div>" +
-				'<div style="font-family:\'Baloo 2\',sans-serif;font-size:38px;' +
-				"font-weight:800;color:" +
-				valueColor +
-				";line-height:1;font-variant-numeric:tabular-nums;\">" +
-				value +
-				"</div>" +
-				"</div>"
-			);
-		};
-
-		var modelsList =
-			models.length > 0
-				? '<ol style="margin:0;padding:0;list-style:none;display:flex;' +
-					'flex-direction:column;gap:8px;">' +
-					models
-						.map(function (mod, i) {
-							return (
-								'<li style="display:flex;align-items:center;' +
-								"justify-content:space-between;gap:12px;padding:10px 14px;" +
-								'background:#F4F0E8;border-radius:12px;">' +
-								'<span style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-								'<span style="display:grid;place-items:center;width:24px;height:24px;' +
-								"border-radius:9999px;background:#E486A4;color:#FFFDF9;" +
-								"font-family:'Baloo 2',sans-serif;font-weight:700;font-size:12px;\">" +
-								(i + 1) +
-								"</span>" +
-								'<span style="font-family:\'Baloo 2\',sans-serif;font-weight:600;' +
-								"color:#3D4651;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\">" +
-								escapeHtml(mod.propertyValue) +
-								"</span></span>" +
-								'<span style="font-family:\'Baloo 2\',sans-serif;font-weight:700;' +
-								"color:#3D4651;font-variant-numeric:tabular-nums;\">" +
-								mod.total +
-								"</span></li>"
-							);
-						})
-						.join("") +
-					"</ol>"
-				: '<div style="color:#737E8B;text-align:center;padding:24px;' +
-					"background:#F4F0E8;border-radius:12px;font-family:'Baloo 2',sans-serif;\">" +
-					"Todavia nadie abrio el personalizador en este periodo." +
-					"</div>";
-
-		return (
-			'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));' +
-			'gap:12px;margin-bottom:24px;">' +
-			card("Visitas unicas", visitors, "#3E6C8A", "#C3E1F2") +
-			card("Pedidos por WhatsApp", orders, "#65AE85", "#C9E9D5") +
-			card("Tasa de conversion", conversionStr, "#E486A4", "#F8C7D7") +
-			"</div>" +
-			'<h3 style="margin:0 0 12px;font-family:\'Baloo 2\',sans-serif;' +
-			"font-size:18px;font-weight:700;color:#3D4651;\">Modelos mas vistos</h3>" +
-			modelsList
-		);
+		return { visitors, orders, conversion, topModels };
 	}
 
-	function escapeHtml(s) {
-		return String(s).replace(/[&<>"']/g, function (c) {
-			return {
-				"&": "&amp;",
-				"<": "&lt;",
-				">": "&gt;",
-				'"': "&quot;",
-				"'": "&#39;",
-			}[c];
-		});
+	// --- Estilos --------------------------------------------------------------
+	const C = {
+		cream: "#FFFDF9",
+		sand: "#F4F0E8",
+		ink: "#3D4651",
+		muted: "#737E8B",
+		line: "#ECE6DC",
+		sky: "#C3E1F2",
+		skyInk: "#3E6C8A",
+		mint: "#C9E9D5",
+		mintDeep: "#65AE85",
+		pink: "#F8C7D7",
+		pinkDeep: "#E486A4",
+	};
+	const FONT_HEAD = "'Baloo 2', system-ui, sans-serif";
+
+	function Card({ label, value, color, background }) {
+		return html`
+			<div style=${{ background, borderRadius: "18px", padding: "18px 20px", display: "flex", flexDirection: "column", gap: "6px", minWidth: 0 }}>
+				<div style=${{ fontFamily: FONT_HEAD, fontSize: "13px", fontWeight: 600, color: C.muted }}>${label}</div>
+				<div style=${{ fontFamily: FONT_HEAD, fontSize: "38px", fontWeight: 800, color, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>${value}</div>
+			</div>
+		`;
 	}
 
-	// === API ===
-	function ensureToken() {
-		if (token && websiteId) return Promise.resolve();
-		return fetch(API_BASE + "/share/" + SHARE_ID)
-			.then(function (r) {
-				if (!r.ok) throw new Error("share-" + r.status);
-				return r.json();
-			})
-			.then(function (data) {
-				if (!data.token || !data.websiteId) throw new Error("share-shape");
-				token = data.token;
-				websiteId = data.websiteId;
-			});
+	function Stats({ data }) {
+		return html`
+			<div>
+			<div style=${{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "12px", marginBottom: "24px" }}>
+				<${Card} label="Visitas únicas" value=${data.visitors} color=${C.skyInk} background=${C.sky} />
+				<${Card} label="Pedidos por WhatsApp" value=${data.orders} color=${C.mintDeep} background=${C.mint} />
+				<${Card} label="Tasa de conversión" value=${data.conversion} color=${C.pinkDeep} background=${C.pink} />
+			</div>
+			<h2 style=${{ margin: "0 0 12px", fontFamily: FONT_HEAD, fontSize: "18px", fontWeight: 700 }}>Modelos más vistos</h2>
+			${data.topModels.length === 0
+				? html`<div style=${{ color: C.muted, textAlign: "center", padding: "24px", background: C.sand, borderRadius: "12px", fontFamily: FONT_HEAD }}>
+						Todavía nadie abrió el personalizador en este período.
+					</div>`
+				: html`<ol style=${{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: "8px" }}>
+						${data.topModels.map(
+							(model, i) => html`
+								<li key=${model.propertyValue} style=${{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", padding: "10px 14px", background: C.sand, borderRadius: "12px" }}>
+									<span style=${{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
+										<span style=${{ display: "grid", placeItems: "center", width: "24px", height: "24px", borderRadius: "9999px", background: C.pinkDeep, color: C.cream, fontFamily: FONT_HEAD, fontWeight: 700, fontSize: "12px" }}>${i + 1}</span>
+										<span style=${{ fontFamily: FONT_HEAD, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>${model.propertyValue}</span>
+									</span>
+									<span style=${{ fontFamily: FONT_HEAD, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>${model.total}</span>
+								</li>
+							`,
+						)}
+					</ol>`}
+			</div>
+		`;
 	}
 
-	function apiCall(path) {
-		return fetch(API_BASE + "/websites/" + websiteId + path, {
-			headers: {
-				"x-umami-share-token": token,
-				"x-umami-share-context": "1",
-			},
-		}).then(function (r) {
-			if (!r.ok) throw new Error("api-" + r.status);
-			return r.json();
-		});
+	function MisNumerosPage() {
+		const [days, setDays] = useState(30);
+		// { status: "loading" } | { status: "ready", data } | { status: "error", message }
+		const [state, setState] = useState({ status: "loading" });
+
+		useEffect(() => {
+			let current = true;
+			setState({ status: "loading" });
+			loadStats(days)
+				.then((data) => current && setState({ status: "ready", data }))
+				.catch((err) => current && setState({ status: "error", message: String((err && err.message) || err) }));
+			return () => {
+				current = false;
+			};
+		}, [days]);
+
+		return html`
+			<div style=${{ minHeight: "100%", background: C.cream, color: C.ink, fontFamily: "'Nunito', system-ui, sans-serif", padding: "32px 24px", boxSizing: "border-box" }}>
+				<div style=${{ maxWidth: "720px", margin: "0 auto" }}>
+					<div style=${{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexWrap: "wrap", marginBottom: "24px" }}>
+						<h1 style=${{ margin: 0, fontFamily: "'Oooh Baby', cursive", fontWeight: 400, fontSize: "44px", lineHeight: 1.1, color: C.skyInk }}>Mis números</h1>
+						<select
+							aria-label="Período"
+							value=${days}
+							onChange=${(e) => setDays(Number(e.target.value))}
+							style=${{ padding: "8px 12px", borderRadius: "9999px", border: `1px solid ${C.line}`, background: C.cream, color: C.ink, fontFamily: FONT_HEAD, fontWeight: 600, fontSize: "13px", cursor: "pointer" }}
+						>
+							<option value="7">Últimos 7 días</option>
+							<option value="30">Últimos 30 días</option>
+							<option value="90">Últimos 90 días</option>
+						</select>
+					</div>
+					${state.status === "loading" &&
+					html`<div style=${{ textAlign: "center", color: C.muted, padding: "40px 0", fontFamily: FONT_HEAD, fontWeight: 600 }}>Cargando…</div>`}
+					${state.status === "error" &&
+					html`<div role="alert" style=${{ color: C.pinkDeep, textAlign: "center", padding: "32px 16px", fontFamily: FONT_HEAD }}>
+						No pudimos cargar los datos.
+						<br /><small style=${{ color: C.muted, fontWeight: 400 }}>${state.message}</small>
+					</div>`}
+					${state.status === "ready" && html`<${Stats} data=${state.data} />`}
+				</div>
+			</div>
+		`;
 	}
 
-	function loadData() {
-		if (!modalEl || loading) return;
-		var body = modalEl.querySelector("[data-mn-body]");
-		loading = true;
-		body.innerHTML = renderLoading();
-
-		var endAt = Date.now();
-		var startAt = endAt - currentDays * 24 * 60 * 60 * 1000;
-		var qs = "startAt=" + startAt + "&endAt=" + endAt;
-
-		ensureToken()
-			.then(function () {
-				return Promise.all([
-					apiCall("/stats?" + qs),
-					apiCall("/metrics?" + qs + "&type=event&limit=20"),
-					apiCall("/event-data/events?" + qs + "&event=customizer_open"),
-				]);
-			})
-			.then(function (results) {
-				body.innerHTML = renderBody(results[0], results[1], results[2]);
-			})
-			.catch(function (err) {
-				body.innerHTML = renderError((err && err.message) || String(err));
-			})
-			.then(function () {
-				loading = false;
-			});
-	}
-
-	// === Ciclo de vida del modal ===
-	function openModal() {
-		if (!modalEl) modalEl = buildModal();
-		modalEl.style.display = "flex";
-		loadData();
-	}
-
-	function closeModal() {
-		if (modalEl) modalEl.style.display = "none";
-	}
-
-	// === Arranque ===
-	function init() {
-		buildButton();
-	}
-
-	if (document.readyState === "loading") {
-		document.addEventListener("DOMContentLoaded", init);
-	} else {
-		init();
-	}
+	CMS.registerCustomPage({
+		id: "mis-numeros",
+		label: "Mis números",
+		icon: "monitoring",
+		component: MisNumerosPage,
+	});
 })();

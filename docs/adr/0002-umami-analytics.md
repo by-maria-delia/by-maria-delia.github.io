@@ -4,7 +4,7 @@ Date: 2026-06-18
 
 ## Status
 
-Accepted. Amended 2026-06-18: the custom Maria-facing dashboard, originally deferred in favor of Umami's native Share URL, was built as a button + modal injected into `/admin/` (`public/admin/mis-numeros.js`). See the "Maria-facing dashboard" bullet below for the revised reasoning.
+Accepted. Amended 2026-06-18: the custom Maria-facing dashboard, originally deferred in favor of Umami's native Share URL, was built as a button + modal injected into `/admin/` (`public/admin/mis-numeros.js`). See the "Maria-facing dashboard" bullet below for the revised reasoning. Amended 2026-12-20: after the move to Sveltia CMS 5.x, the button + modal became a "Mis números" page registered with the official `CMS.registerCustomPage` API, which opens from the admin's top toolbar. Same Umami calls and cards.
 
 ## Context
 

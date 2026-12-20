@@ -15,9 +15,9 @@ backend:
   name: github
   repo: by-maria-delia/by-maria-delia.github.io
   # Saves go to `preview`. Netlify auto-deploys it to the staging URL. The
-  # editor then clicks "Publicar a produccion" in /admin/ to fast-forward
-  # `main` to `preview`, which triggers the production deploy. See
-  # docs/cms-auth-setup.md.
+  # editor then clicks "Publicar a producción" on the Publicar page in
+  # /admin/ (publicar.js) to fast-forward `main` to `preview`, which triggers
+  # the production deploy. See docs/cms-auth-setup.md.
   branch: preview
   # OAuth via a self-hosted sveltia-cms-auth Cloudflare Worker.
   # Setup steps: docs/cms-auth-setup.md.

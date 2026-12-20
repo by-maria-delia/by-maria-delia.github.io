@@ -37,9 +37,6 @@ media_libraries:
           width: 2048
           height: 2048
 
-# Spanish (Argentina) UI labels throughout.
-locale: es
-
 collections:
   # --- Task 1: Guardapolvos ----------------------------------------------------
   - name: guardapolvos
